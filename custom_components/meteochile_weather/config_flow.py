@@ -4,10 +4,16 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .api import (
+    MeteoChileApiError,
+    MeteoChileAuthError,
+    MeteoChileStationError,
+    async_fetch_station,
+)
 from .const import DOMAIN, CONF_STATION_ID, CONF_EMAIL, CONF_TOKEN
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
@@ -19,27 +25,25 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
-    """Validate the user input allows us to connect."""
+    """Validate the user input allows us to connect.
+
+    Raises ValueError with the translation key of the error to show.
+    """
     station_id = data[CONF_STATION_ID].strip()
     email = data[CONF_EMAIL].strip()
     token = data[CONF_TOKEN].strip()
-    
-    url = f"https://climatologia.meteochile.gob.cl/application/servicios/getEmaResumenDiario/{station_id}?token={token}&usuario={email}"
-    session = async_get_clientsession(hass)
-    
-    try:
-        async with session.get(url, timeout=10) as response:
-            response.raise_for_status()
-            result = await response.json(content_type=None)
-            
-            # Validation
-            if "datosEstacion" not in result or not result.get("datosEstacion", {}).get("nombreEstacion"):
-                raise ValueError("invalid_station")
-                
-            station_name = result["datosEstacion"]["nombreEstacion"]
-    except Exception as e:
-        raise ValueError("cannot_connect") from e
 
+    session = async_get_clientsession(hass)
+    try:
+        result = await async_fetch_station(session, station_id, email, token)
+    except MeteoChileAuthError as err:
+        raise ValueError("invalid_auth") from err
+    except MeteoChileStationError as err:
+        raise ValueError("invalid_station") from err
+    except MeteoChileApiError as err:
+        raise ValueError("cannot_connect") from err
+
+    station_name = result["datosEstacion"]["nombreEstacion"]
     return {"title": f"{station_name} ({station_id})"}
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -49,7 +53,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the initial step."""
         errors: dict[str, str] = {}
         if user_input is not None:

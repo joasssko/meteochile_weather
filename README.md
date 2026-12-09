@@ -2,6 +2,8 @@
 
 ![HACS Valid](https://img.shields.io/badge/HACS-Custom-orange.svg)
 
+> **Repositorio histórico.** Esta integración solo recibe correcciones. Las funciones nuevas (más sensores de la estación, entidad de clima con pronóstico y estado de la estación) estarán en la integración unificada [joasssko/meteochile](https://github.com/joasssko/meteochile).
+
 Esta es una integración personalizada (Custom Integration) para Home Assistant que obtiene las temperaturas y condiciones actuales directamente desde las estaciones meteorológicas en Chile proporcionadas por Climatología MeteoChile.
 
 ## Características

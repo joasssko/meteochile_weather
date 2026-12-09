@@ -1,6 +1,8 @@
 """Sensor platform for MeteoChile Weather."""
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -14,7 +16,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -41,14 +43,14 @@ SENSOR_TYPES: tuple[SensorEntityDescription, ...] = (
         name="Rainfall (Last 6 Hours)",
         device_class=SensorDeviceClass.PRECIPITATION,
         native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
-        state_class=SensorStateClass.TOTAL,
+        state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key="aguaCaida24Horas",
         name="Rainfall (Last 24 Hours)",
         device_class=SensorDeviceClass.PRECIPITATION,
         native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
-        state_class=SensorStateClass.TOTAL,
+        state_class=SensorStateClass.TOTAL_INCREASING,
     ),
 )
 
@@ -97,7 +99,7 @@ class MeteoChileSensor(CoordinatorEntity[MeteoChileCoordinator], SensorEntity):
             
         try:
             return float(value)
-        except ValueError:
+        except (TypeError, ValueError):
             return None
 
     @property
@@ -115,7 +117,7 @@ class MeteoChileSensor(CoordinatorEntity[MeteoChileCoordinator], SensorEntity):
         )
 
     @property
-    def extra_state_attributes(self) -> dict[str, any]:
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the extra state attributes."""
         attrs = {}
         if self.coordinator.data:
@@ -125,12 +127,12 @@ class MeteoChileSensor(CoordinatorEntity[MeteoChileCoordinator], SensorEntity):
             if self.coordinator.data.get("latitude"):
                 try:
                     attrs["latitude"] = float(self.coordinator.data.get("latitude"))
-                except ValueError:
+                except (TypeError, ValueError):
                     pass
             if self.coordinator.data.get("longitude"):
                 try:
                     attrs["longitude"] = float(self.coordinator.data.get("longitude"))
-                except ValueError:
+                except (TypeError, ValueError):
                     pass
 
         return attrs

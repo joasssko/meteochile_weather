@@ -13,8 +13,9 @@
         },
         "error": {
             "cannot_connect": "Problema al conectar",
-            "invalid_auth": "Autenticación Inválida",
-            "unknown": "Unexpected error"
+            "invalid_auth": "Email o token inválidos",
+            "unknown": "Error inesperado",
+            "invalid_station": "No se encontró la estación o no tiene datos. Revisa el ID de estación."
         },
         "abort": {
             "already_configured": "El dispositivo ya se encuentra configurado"
